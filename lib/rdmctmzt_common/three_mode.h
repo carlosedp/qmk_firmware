@@ -16,6 +16,8 @@
  */
 
 #pragma once
+#include <stdint.h>
+#include <stdbool.h>
 
 extern uint16_t Usb_Suspend_Delay;
 extern uint16_t Usb_Change_Mode_Delay;
@@ -44,5 +46,12 @@ extern const host_driver_t es_user_driver;
 
 extern void User_Usb_Init(void);
 extern void es_restart_usb_driver(void);
+void es_usb_restart_task(void);
+void es_radio_power_task(void);
+void es_usb_priority_task(void);
+bool es_usb_priority_active(void);
+bool es_mode_key_allowed(uint16_t keycode);
+void es_battery_saver_task(void);
+extern uint8_t es_rgb_battery_cap;
 extern void Usb_Disconnect(void);
 extern void User_Usb_Deinit(void);

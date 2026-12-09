@@ -52,8 +52,6 @@ ErrorStatus rdmctmzt_adc_software_calibration(ADC_TypeDef *ADCx, md_adc_initial 
     int16_t adc_offset = 0;
     uint16_t adc_gain = 0;
 
-    float temp_adc_offset = 0.0f;
-
     md_syscfg_set_vref_source(SYSCFG, MD_SYSCFG_PWR_VDDA); // VRES choose VDDA
     md_syscfg_enable_vref(SYSCFG);
 
@@ -109,15 +107,18 @@ ErrorStatus rdmctmzt_adc_software_calibration(ADC_TypeDef *ADCx, md_adc_initial 
     adc_data_15 = md_adc_get_normal_data(ADCx);
 
     // --------------------------------------------------------
-    temp_adc_offset = (float)((15 * adc_data_1) - adc_data_15) / 14;
-
-    if (temp_adc_offset > 0) {
-        adc_offset = (int16_t)(temp_adc_offset + 0.5);
+    // Integer math (same rounding as the vendor's float code, half away from
+    // zero): float/double here pulled ~7 KB of soft-float routines into an
+    // image that must stay under 80 KB.
+    int32_t offset_num = (int32_t)(15 * adc_data_1) - adc_data_15;
+    if (offset_num >= 0) {
+        adc_offset = (int16_t)((offset_num + 7) / 14);
     } else {
-        adc_offset = (int16_t)(temp_adc_offset - 0.5);
+        adc_offset = (int16_t)(-((-offset_num + 7) / 14));
     }
 
-    adc_gain   = (uint16_t)((3584 * 1024) / (float)(adc_data_15 - adc_data_1) + 0.5);
+    int32_t gain_den = (int32_t)adc_data_15 - adc_data_1;
+    adc_gain         = (gain_den > 0) ? (uint16_t)((3584 * 1024 + gain_den / 2) / gain_den) : 1024;
 
     md_adc_set_gain_factor(ADCx, adc_gain);
     md_adc_set_offset_factor(ADCx, adc_offset);
