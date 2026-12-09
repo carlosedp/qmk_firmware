@@ -206,14 +206,33 @@ void User_Usb_Init(void) {
     CSU->CON |= CSU_CON_CNTEN_MSK;
 }
 
+// Switching back to USB at runtime (mode switch, MD_USB key, cable plugged in
+// while wireless). Usb_Disconnect() resets the USB peripheral and gates its
+// clock behind the back of the ChibiOS USB driver, so re-initialising the
+// registers here left the driver and the hardware out of step and the host
+// never re-enumerated the keyboard (on battery the MCU keeps running, so
+// re-plugging did not help either). Instead, only turn the clock back on and
+// let es_usb_restart_task() (thread context, called from the housekeeping
+// task) restart the driver through ChibiOS (stop -> start -> connect).
+// This function can be called from interrupt context (USB auto-switch).
+static volatile bool es_usb_restart_pending = false;
+
 void es_restart_usb_driver(void) {
     md_rcu_enable_usb(RCU);
-    ald_usb_device_components_init();
-	USB->TXIER = 0x7F;
-	USB->RXIER = 0x7E;
-	USB->IER = 0x2F;
-	usb_lld_connect_bus(0);
-	ald_usb_int_register();
+    es_usb_restart_pending = true;
+}
+
+void es_usb_restart_task(void) {
+    if (!es_usb_restart_pending) {
+        return;
+    }
+    es_usb_restart_pending = false;
+    if (Keyboard_Info.Key_Mode != QMK_USB_MODE) {
+        return; // switched away again before we got here
+    }
+    md_rcu_enable_usb(RCU);
+    User_Usb_Init(); // HRC48 trimming from USB SOF
+    restart_usb_driver(&USBD1);
 }
 
 void Usb_Disconnect(void) {
