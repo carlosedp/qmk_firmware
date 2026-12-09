@@ -39,6 +39,7 @@ The library manages power states, battery monitoring, LED indicators, mode switc
 | Geonix r2 | Chosfox      | 40% layout ortho     |
 | Galaxy 68 | Epomaker     | 65% layout           |
 | Hack70    | Epomaker     | 65% ortho, Logo LED  |
+| R100      | Reccazr      | 1800 layout, GPIO status LEDs |
 
 ---
 
