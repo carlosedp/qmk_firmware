@@ -194,6 +194,17 @@ void rgb_matrix_driver_set_color(int index, uint8_t r, uint8_t g, uint8_t b) {
         Led_Flash_Busy = true;
     }
 
+    // Battery brightness cap (es_battery_saver_task): scale bright pixels down
+    if (es_rgb_battery_cap) {
+        uint8_t m = r > g ? r : g;
+        if (b > m) m = b;
+        if (m > es_rgb_battery_cap) {
+            r = (uint16_t)r * es_rgb_battery_cap / m;
+            g = (uint16_t)g * es_rgb_battery_cap / m;
+            b = (uint16_t)b * es_rgb_battery_cap / m;
+        }
+    }
+
     if (rgb_matrix_ws2812_array[index].r == r && rgb_matrix_ws2812_array[index].g == g && rgb_matrix_ws2812_array[index].b == b) {
         return;
     }

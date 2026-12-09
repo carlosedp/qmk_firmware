@@ -515,6 +515,10 @@ void kb_housekeeping_task(void) {
     }
 
     Usb_Auto_Switch_Task();
+    es_usb_restart_task(); // deferred USB restart after switching back to USB
+    es_usb_priority_task(); // USB connection has priority over the switch (if enabled)
+    es_radio_power_task();   // radio module asleep while in USB mode (if enabled)
+    es_battery_saver_task(); // idle sleep / RGB limits on battery (if enabled)
 
 #if LOGO_LED_ENABLE
     // Update logo LEDs independently of RGB matrix state
@@ -617,6 +621,13 @@ bool kb_process_record_common(uint16_t keycode, keyrecord_t *record) {
     // Exit test mode on any key except allowed keys
     if (Test_Led && keycode != KC_SPC && keycode != MO(2) && keycode != MO(3) && keycode != KC_LCTL) {
         Test_Led = false;
+    }
+
+    // Boards with a mode switch (USB_PRIORITY_ENABLE): keys never change the
+    // connection mode; BT channel / pairing keys only act in the mode the
+    // switch selects, and nothing acts while USB is connected to a host.
+    if (!es_mode_key_allowed(keycode)) {
+        return false;
     }
 
     switch (keycode) {
