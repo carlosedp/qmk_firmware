@@ -515,6 +515,7 @@ void kb_housekeeping_task(void) {
     }
 
     Usb_Auto_Switch_Task();
+    es_usb_restart_task(); // deferred USB restart after switching back to USB
 
 #if LOGO_LED_ENABLE
     // Update logo LEDs independently of RGB matrix state

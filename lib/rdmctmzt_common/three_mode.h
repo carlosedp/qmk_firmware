@@ -44,5 +44,6 @@ extern const host_driver_t es_user_driver;
 
 extern void User_Usb_Init(void);
 extern void es_restart_usb_driver(void);
+void es_usb_restart_task(void);
 extern void Usb_Disconnect(void);
 extern void User_Usb_Deinit(void);

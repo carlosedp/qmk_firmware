@@ -81,7 +81,12 @@ void User_Systime_Deinit(void) {
     md_rcu_disable_bs16t1(RCU);
 }
 
+// Keyboards can turn off extra GPIO-driven LEDs (status LEDs) before sleep.
+__attribute__((weak)) void rdmctmzt_sleep_kb(void) {}
+
 void User_Sleep(void) {
+    rdmctmzt_sleep_kb();
+
     gpio_set_pin_output(ES_LED_POWER_IO);
     gpio_write_pin_low(ES_LED_POWER_IO);
 
@@ -251,6 +256,11 @@ void es_chibios_user_idle_loop_hook(void) {
             return;
         }
     }
+
+    // Board GPIO LEDs off right before the MCU stops: the board's own LED task
+    // may have re-lit them since User_Sleep(), and GPIO outputs keep their
+    // state while the MCU sleeps.
+    rdmctmzt_sleep_kb();
 
     gpio_set_pin_input_high(ES_SPI_ACK_IO); // ACK_IO
 
@@ -582,7 +592,11 @@ void Debug_Mode_Switch_Position(void) {
 
     // This can be viewed in QMK Console output
     // Format: 2P4G:x BLE:x POS:x MODE:x
-    printf("2P4G:%d BLE:%d POS:%d MODE:%d\n", mode_2p4g, mode_ble, position, Keyboard_Info.Key_Mode);
+    // dprintf: no-op without CONSOLE (newlib printf used to cost ~3 KB)
+    dprintf("2P4G:%d BLE:%d POS:%d MODE:%d\n", mode_2p4g, mode_ble, position, Keyboard_Info.Key_Mode);
+    (void)mode_2p4g;
+    (void)mode_ble;
+    (void)position;
 }
 
 #else /* !HAS_MODE_SWITCH */
