@@ -192,6 +192,12 @@ void es_chibios_user_idle_loop_hook(void) {
     Check_Mode_Switch_Changed();
 
     if (Keyboard_Info.Key_Mode == QMK_USB_MODE) {
+#if !USB_MODE_SLEEP_ENABLE
+        // USB mode never enters the library's low-power sleep; QMK's own USB
+        // suspend handling (RGB off, remote wakeup) applies instead.
+        Usb_Dis_Connect = false;
+        return;
+#endif
         if (Usb_Dis_Connect) {
             Usb_Dis_Connect = false;
 
@@ -517,6 +523,12 @@ void Check_Mode_Switch_Changed(void) {
 
 void Handle_Mode_Switch_Change(uint8_t new_position) {
     uint8_t target_mode;
+
+    // A working USB connection has priority: the new switch position is
+    // applied when the cable is unplugged (es_usb_priority_task).
+    if (es_usb_priority_active()) {
+        return;
+    }
     uint8_t target_channel = Keyboard_Info.Ble_Channel; // Keep current BT channel
 
     switch (new_position) {

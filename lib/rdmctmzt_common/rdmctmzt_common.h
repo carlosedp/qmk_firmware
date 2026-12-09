@@ -212,6 +212,48 @@ typedef enum {
 #    define USB_AUTO_SWITCH_ENABLE 1
 #endif
 
+// USB priority (three_mode.c, es_usb_priority_task)
+// 1 = a working USB connection always wins: while the host has the keyboard
+//     configured (or suspended), the mode switch and the wireless mode keys are
+//     ignored; the switch's USB position means "radio off"; a cable without a
+//     host (charger) falls back to the switch's radio mode after 5 s.
+//     Use with USB_AUTO_SWITCH_ENABLE 0.
+#ifndef USB_PRIORITY_ENABLE
+#    define USB_PRIORITY_ENABLE 0
+#endif
+
+// Radio sleep in USB mode (three_mode.c, es_radio_power_task)
+// 1 = put the radio module to sleep while in USB mode (woken on leaving it)
+#ifndef RADIO_SLEEP_IN_USB
+#    define RADIO_SLEEP_IN_USB 0
+#endif
+
+// USB-mode low-power sleep (user_system.c, es_chibios_user_idle_loop_hook)
+// 0 = in USB mode, never use the library's low-power sleep when USB traffic
+//     stops (it reconfigures clocks/peripherals and halts the MCU); rely on
+//     QMK's standard USB suspend handling instead.
+#ifndef USB_MODE_SLEEP_ENABLE
+#    define USB_MODE_SLEEP_ENABLE 1
+#endif
+
+// Battery saver (three_mode.c, es_battery_saver_task); 0 = off.
+// "On battery" = no VBUS for 500 ms (a charger counts as plugged in).
+// IDLE_SLEEP_TIMEOUT:  ms without key presses before the keyboard is put to
+//                      sleep in 2.4G/BT mode
+// BATTERY_RGB_TIMEOUT: RGB timeout used on battery (RGB_MATRIX_TIMEOUT with a
+//                      cable)
+// BATTERY_RGB_MAX_VAL: brightest LED channel on battery (0..255); brighter
+//                      pixels are scaled down, keeping their colour
+#ifndef IDLE_SLEEP_TIMEOUT
+#    define IDLE_SLEEP_TIMEOUT 0
+#endif
+#ifndef BATTERY_RGB_TIMEOUT
+#    define BATTERY_RGB_TIMEOUT 0
+#endif
+#ifndef BATTERY_RGB_MAX_VAL
+#    define BATTERY_RGB_MAX_VAL 0
+#endif
+
 // Connection Indicator LED
 // When enabled, LED_CONNECTION_INDEX always shows the current connection type
 // Set to 1 in keyboard's config.h to enable this feature
